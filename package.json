@@ -1,0 +1,26 @@
+{
+  "name": "saans-saathi",
+  "version": "1.0.0",
+  "description": "Saans Saathi: a GenAI assistant that helps families and communities cope with winter smog with location-aware routines, indoor air hacks and sustainable alternatives, and shows the measurable impact of each choice.",
+  "type": "module",
+  "main": "server.js",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage"
+  },
+  "keywords": [
+    "air-quality",
+    "smog",
+    "aqi",
+    "gemini",
+    "genai",
+    "india",
+    "accessibility"
+  ]
+}

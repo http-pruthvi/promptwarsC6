@@ -1,0 +1,85 @@
+/**
+ * Pure, DOM-free helpers shared by the UI and the unit tests.
+ */
+import { fmt } from './i18n.js';
+
+/** Geometry for the 24-hour PM2.5 bar chart (all numbers, no DOM). */
+export function barGeometry(forecast, best, { width = 720, height = 200, padL = 36, padR = 6, padT = 10, padB = 24 } = {}) {
+  const n = forecast.length;
+  if (n === 0) return { bars: [], xTicks: [], yTicks: [], max: 0, bestRect: null, width, height };
+
+  const values = forecast.map((f) => (Number.isFinite(f.pm25) ? f.pm25 : 0));
+  const max = Math.max(50, Math.ceil(Math.max(...values) / 50) * 50);
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  const slot = plotW / n;
+  const barW = slot * 0.72;
+
+  const bars = forecast.map((f, i) => {
+    const h = (values[i] / max) * plotH;
+    return { x: padL + i * slot + (slot - barW) / 2, y: padT + plotH - h, width: barW, height: h, level: f.level ?? 0, value: values[i], time: f.time };
+  });
+
+  const xTicks = forecast
+    .map((f, i) => ({ i, label: f.time.slice(11, 13), x: padL + i * slot + slot / 2 }))
+    .filter((t) => t.i % 3 === 0);
+
+  const yTicks = [0, max / 2, max].map((v) => ({ value: v, y: padT + plotH - (v / max) * plotH }));
+
+  let bestRect = null;
+  if (best) {
+    const startH = Number(best.start.slice(0, 2));
+    const endH = Number(best.end.slice(0, 2));
+    const idx = forecast
+      .map((f, i) => ({ f, i }))
+      .filter(({ f }) => f.time.slice(0, 10) === best.date && Number(f.time.slice(11, 13)) >= startH && Number(f.time.slice(11, 13)) < endH)
+      .map(({ i }) => i);
+    if (idx.length) {
+      bestRect = { x: padL + idx[0] * slot, y: padT, width: (idx[idx.length - 1] - idx[0] + 1) * slot, height: plotH };
+    }
+  }
+  return { bars, xTicks, yTicks, max, bestRect, width, height };
+}
+
+/** Build the POST /api/advice body from plain form values. Throws `{ key }` for UI-level errors. */
+export function buildAdviceRequest(v, lang) {
+  const manualRaw = String(v.manualPm25 ?? '').trim();
+  const hasManual = manualRaw !== '';
+  const query = String(v.placeQuery ?? '').trim();
+
+  let location;
+  if (v.selected && Number.isFinite(v.selected.lat) && Number.isFinite(v.selected.lon)) {
+    location = { lat: v.selected.lat, lon: v.selected.lon, name: v.selected.name || '' };
+  } else if (query.length >= 2) {
+    location = { query };
+  }
+  if (!location && !hasManual) throw Object.assign(new Error('need location'), { key: 'errNeedLocation' });
+
+  const body = {
+    lang,
+    profile: {
+      sensitive: v.sensitive ?? [],
+      commute: { mode: v.commuteMode, km: Number(v.commuteKm) || 0, days: Number(v.commuteDays) || 0 },
+      cooking: v.cooking,
+      heating: v.heating,
+      sealing: v.sealing,
+      purifier: Boolean(v.purifier),
+      outdoorExercise: Boolean(v.outdoorExercise),
+      wasteBurningNearby: Boolean(v.wasteBurning),
+    },
+  };
+  if (location) body.location = location;
+  if (hasManual) body.manual = { pm25: Number(manualRaw) };
+  return body;
+}
+
+/** Plain-text summary for sharing with family or a society WhatsApp group. */
+export function shareText(advice, ui) {
+  const place = advice.place || '';
+  const lines = [fmt(ui.shareHead, { place, aqi: advice.current.aqi, cat: advice.current.categoryLabel }).replace(/\s+/g, ' ').trim()];
+  advice.actions.slice(0, 3).forEach((a, i) => lines.push(`${i + 1}. ${a.title}`));
+  lines.push('', advice.disclaimer);
+  return lines.join('\n');
+}
+
+export const formatNumber = (n) => (Number.isInteger(n) ? String(n) : (Math.round(n * 10) / 10).toFixed(1));
