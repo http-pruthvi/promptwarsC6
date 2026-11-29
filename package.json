@@ -12,7 +12,9 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test",
-    "test:coverage": "node --test --experimental-test-coverage"
+    "test:coverage": "node --test --experimental-test-coverage",
+    "lint": "node --check server.js src/*.js public/*.js test/*.test.js",
+    "check": "npm run lint && npm test"
   },
   "keywords": [
     "air-quality",

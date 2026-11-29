@@ -14,6 +14,12 @@ function localNow(offsetSeconds, now) {
  * Normalise an Open-Meteo air-quality response into
  * `{ current, hourly, nowTime, timezone }`. Defensive on purpose: a missing `current`
  * block falls back to the hourly value for the current local hour.
+ *
+ * @param {Object} data Raw JSON response from Open-Meteo Air Quality API
+ * @param {Object} [options] Optional configuration
+ * @param {number} [options.now=Date.now()] Reference timestamp
+ * @throws {HttpError} Throws 502 if payload contains no valid particulate records
+ * @returns {{ current: { time: string, pm25: number|null, pm10: number|null }, hourly: Array<{ time: string, pm25: number|null, pm10: number|null }>, nowTime: string, timezone: string|null }}
  */
 export function parseAirQuality(data, { now = Date.now() } = {}) {
   const times = data?.hourly?.time;
@@ -39,6 +45,17 @@ export function parseAirQuality(data, { now = Date.now() } = {}) {
   return { current, hourly, nowTime, timezone: typeof data.timezone === 'string' ? data.timezone : null };
 }
 
+/**
+ * Queries Open-Meteo European Copernicus (CAMS) atmospheric model for coordinates.
+ *
+ * @param {{ lat: number, lon: number }} coords Geographic target
+ * @param {Object} [options] Request settings
+ * @param {typeof fetch} [options.fetchImpl=fetch] Injectable HTTP client for test isolation
+ * @param {number} [options.timeoutMs=8000] Upstream request timeout
+ * @param {number} [options.now=Date.now()] Reference epoch
+ * @throws {HttpError} Throws 502 with code AQ_UNAVAILABLE on connection or upstream failure
+ * @returns {Promise<{ current: Object, hourly: Array<Object>, nowTime: string, timezone: string|null }>}
+ */
 export async function fetchAirQuality({ lat, lon }, { fetchImpl = fetch, timeoutMs = 8000, now = Date.now() } = {}) {
   const params = new URLSearchParams({
     latitude: lat.toFixed(4),

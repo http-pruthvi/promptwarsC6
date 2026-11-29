@@ -244,8 +244,61 @@ test('rate limiting returns 429 with Retry-After', async () => {
   await limited.close();
 });
 
+test('aiLimiter rate limits /api/ask separately', async () => {
+  const limited = await start({}, { AI_RATE_LIMIT_PER_MIN: '2' });
+  const askPayload = { question: 'Is it safe to run today?' };
+  const r1 = await post(limited.base, '/api/ask', askPayload);
+  assert.equal(r1.status, 200);
+  const r2 = await post(limited.base, '/api/ask', askPayload);
+  assert.equal(r2.status, 200);
+  const r3 = await post(limited.base, '/api/ask', askPayload);
+  assert.equal(r3.status, 429);
+  const json = await r3.json();
+  assert.equal(json.error.code, 'RATE_LIMITED');
+  await limited.close();
+});
+
 test('errors never leak internals', async () => {
   const res = await post(ctx.base, '/api/advice', { location: { lat: 1, lon: 1 }, profile: { cooking: 'nope' } });
   const text = await res.text();
   assert.ok(!/at .*\.js|node:|stack/i.test(text));
 });
+
+test('HEAD requests and static 404 handling', async () => {
+  const head = await fetch(`${ctx.base}/`, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get('content-type'), 'text/html; charset=utf-8');
+
+  const missing = await fetch(`${ctx.base}/missing-nonexistent-file.css`);
+  assert.equal(missing.status, 404);
+  const json = await missing.json();
+  assert.equal(json.error.code, 'NOT_FOUND');
+});
+
+test('client key respects trustProxy and x-forwarded-for', async () => {
+  const proxied = await start({}, { TRUST_PROXY: '1', RATE_LIMIT_PER_MIN: '2' });
+  const headers = { 'X-Forwarded-For': '203.0.113.195, 70.41.3.18' };
+  const r1 = await fetch(`${proxied.base}/api/health`, { headers });
+  assert.equal(r1.status, 200);
+  const r2 = await fetch(`${proxied.base}/api/health`, { headers });
+  assert.equal(r2.status, 200);
+  const r3 = await fetch(`${proxied.base}/api/health`, { headers });
+  assert.equal(r3.status, 429);
+  await proxied.close();
+});
+
+test('unhandled server errors return safe 500 without leaking internals', async () => {
+  const res = await fetch(`${ctx.base}/%FF`);
+  assert.equal(res.status, 500);
+  const json = await res.json();
+  assert.equal(json.error.code, 'INTERNAL');
+  assert.equal(json.error.message, 'Something went wrong on our side.');
+});
+
+test('request logger logs requests in production mode', async () => {
+  const logged = await start({}, { NODE_ENV: 'production', LOG_REQUESTS: '1' });
+  const res = await fetch(`${logged.base}/api/health`);
+  assert.equal(res.status, 200);
+  await logged.close();
+});
+

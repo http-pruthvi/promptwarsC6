@@ -37,6 +37,13 @@ const PM10_BANDS = [
 /** Berkeley Earth rule of thumb: about 22 ug/m3 of PM2.5 over 24 h is roughly one cigarette. */
 export const CIGARETTE_PM25 = 22;
 
+/**
+ * Computes a piecewise linear sub-index across CPCB breakpoint bands.
+ *
+ * @param {number|null} value Pollutant concentration (ug/m3)
+ * @param {Array<[number, number, number, number]>} bands Range mapping array
+ * @returns {number|null} Interpolated integer sub-index (0-500) or null if invalid
+ */
 export function subIndex(value, bands) {
   if (!Number.isFinite(value) || value < 0) return null;
   const v = Math.round(value);
@@ -53,7 +60,12 @@ export function categoryFor(aqi) {
   return CATEGORIES.find((c) => aqi <= c.max) ?? CATEGORIES[CATEGORIES.length - 1];
 }
 
-/** Returns null when neither pollutant is available. */
+/**
+ * Computes official CPCB AQI from available particulate concentrations.
+ *
+ * @param {{ pm25?: number|null, pm10?: number|null }} concentrations Input particle concentrations
+ * @returns {{ aqi: number, level: 0|1|2|3|4|5, category: string, dominant: 'pm25'|'pm10' } | null}
+ */
 export function computeAqi({ pm25, pm10 }) {
   const s25 = pm25SubIndex(pm25);
   const s10 = pm10SubIndex(pm10);
@@ -74,6 +86,12 @@ export function levelForPm25(pm25) {
   return idx === null ? null : categoryFor(idx).level;
 }
 
+/**
+ * Translates 24-hour PM2.5 exposure into an intuitive cigarette-equivalent.
+ *
+ * @param {number} pm25 Average 24-hour PM2.5 concentration (ug/m3)
+ * @returns {number} Equivalent cigarettes per day (rounded to 1 decimal place)
+ */
 export function cigarettesPerDay(pm25) {
   if (!Number.isFinite(pm25) || pm25 < 0) return 0;
   return Math.round((pm25 / CIGARETTE_PM25) * 10) / 10;
@@ -99,6 +117,15 @@ export function meanPm25(hours) {
 /**
  * Cleanest daytime window (default 2 hours between 06:00 and 20:00 local time)
  * within the next `horizon` hours. Ties resolve to the earliest window.
+ *
+ * @param {Array<{ time: string, pm25: number|null }>} hourly Forecast records
+ * @param {string} nowTime Local ISO timestamp (e.g. YYYY-MM-DDTHH:mm)
+ * @param {Object} [options] Evaluation window options
+ * @param {number} [options.windowHours=2] Duration of window
+ * @param {number} [options.dayStart=6] Earliest permitted hour
+ * @param {number} [options.dayEnd=20] Latest permitted hour
+ * @param {number} [options.horizon=30] Forecast forward limit in hours
+ * @returns {{ start: string, end: string, avgPm25: number } | null}
  */
 export function bestWindow(hourly, nowTime, { windowHours = 2, dayStart = 6, dayEnd = 20, horizon = 30 } = {}) {
   const hours = hoursFrom(hourly, nowTime, horizon);
@@ -123,7 +150,13 @@ export function bestWindow(hourly, nowTime, { windowHours = 2, dayStart = 6, day
   return best;
 }
 
-/** Next 24 hours as a compact series for charting. */
+/**
+ * Prepares the next 24 hours of particulate forecast as a compact series for charting.
+ *
+ * @param {Array<{ time: string, pm25: number|null }>} hourly Full hourly series
+ * @param {string} nowTime Current local ISO timestamp
+ * @returns {Array<{ time: string, pm25: number|null, level: number|null }>}
+ */
 export function forecast24(hourly, nowTime) {
   return hoursFrom(hourly, nowTime, 24).map((h) => ({
     time: h.time,

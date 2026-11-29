@@ -101,7 +101,15 @@ function clientKey(req, trustProxy) {
 const placeLabel = (p) => [p.name, p.admin1, p.country].filter(Boolean).join(', ');
 
 /**
- * Build the HTTP server. Dependencies are injectable so tests never touch the network.
+ * Creates and configures the HTTP server instance.
+ * All external dependencies (networking, clocks, environment) are injectable for offline testing.
+ *
+ * @param {Object} [options] Server options
+ * @param {NodeJS.ProcessEnv} [options.env=process.env] Environment configuration
+ * @param {typeof fetch} [options.fetchImpl=fetch] Injectable HTTP client
+ * @param {() => number} [options.now] Epoch provider
+ * @param {string} [options.publicDir=PUBLIC_DIR] Directory containing static client assets
+ * @returns {import('node:http').Server} Configured Node.js HTTP server instance
  */
 export function createApp({ env = process.env, fetchImpl = fetch, now = () => Date.now(), publicDir = PUBLIC_DIR } = {}) {
   const assistant = createAssistant({

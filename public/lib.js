@@ -1,9 +1,16 @@
 /**
- * Pure, DOM-free helpers shared by the UI and the unit tests.
+ * Pure, DOM-free mathematical and geometric helpers shared by the UI and the unit tests.
  */
 import { fmt } from './i18n.js';
 
-/** Geometry for the 24-hour PM2.5 bar chart (all numbers, no DOM). */
+/**
+ * Geometry calculation for the 24-hour PM2.5 SVG bar chart (all numbers, no DOM).
+ *
+ * @param {Array<{ time: string, pm25: number|null, level?: number }>} forecast
+ * @param {{ start: string, end: string, date: string }|null} best Cleanest window
+ * @param {Object} [options] Dimensions
+ * @returns {{ bars: Array<Object>, xTicks: Array<Object>, yTicks: Array<Object>, max: number, bestRect: Object|null, width: number, height: number }}
+ */
 export function barGeometry(forecast, best, { width = 720, height = 200, padL = 36, padR = 6, padT = 10, padB = 24 } = {}) {
   const n = forecast.length;
   if (n === 0) return { bars: [], xTicks: [], yTicks: [], max: 0, bestRect: null, width, height };
@@ -41,7 +48,14 @@ export function barGeometry(forecast, best, { width = 720, height = 200, padL = 
   return { bars, xTicks, yTicks, max, bestRect, width, height };
 }
 
-/** Build the POST /api/advice body from plain form values. Throws `{ key }` for UI-level errors. */
+/**
+ * Maps raw client form state into the normalized POST /api/advice payload schema.
+ *
+ * @param {Object} v Form field values
+ * @param {'en'|'hi'|'mr'} lang Active UI language
+ * @throws {Error & { key: string }} Throws localized UI error when no location or manual reading exists
+ * @returns {Object} Validated API payload
+ */
 export function buildAdviceRequest(v, lang) {
   const manualRaw = String(v.manualPm25 ?? '').trim();
   const hasManual = manualRaw !== '';
@@ -73,7 +87,13 @@ export function buildAdviceRequest(v, lang) {
   return body;
 }
 
-/** Plain-text summary for sharing with family or a society WhatsApp group. */
+/**
+ * Formats plain-text daily summary for sharing across family messaging platforms.
+ *
+ * @param {Object} advice Complete advice object
+ * @param {Object} ui Localized dictionary
+ * @returns {string} Multiline shareable summary
+ */
 export function shareText(advice, ui) {
   const place = advice.place || '';
   const lines = [fmt(ui.shareHead, { place, aqi: advice.current.aqi, cat: advice.current.categoryLabel }).replace(/\s+/g, ' ').trim()];
@@ -87,7 +107,13 @@ export const formatNumber = (n) => (Number.isInteger(n) ? String(n) : (Math.roun
 const AQI_BOUNDS = [0, 50, 100, 200, 300, 400, 500];
 const r2 = (n) => Math.round(n * 100) / 100;
 
-/** Geometry for the semicircle AQI gauge: six coloured arcs and the needle angle in degrees. */
+/**
+ * Geometry for the semicircle AQI gauge: six coloured arcs and the needle angle in degrees.
+ *
+ * @param {number} aqi Air quality index (0-500)
+ * @param {Object} [options] Layout parameters
+ * @returns {{ segments: Array<{ level: number, d: string }>, needleAngle: number, cx: number, cy: number, r: number }}
+ */
 export function gaugeGeometry(aqi, { cx = 120, cy = 120, r = 100, max = 500, inset = 2 } = {}) {
   const clamp = (v) => Math.min(Math.max(Number.isFinite(v) ? v : 0, 0), max);
   const pt = (v) => {
@@ -103,7 +129,13 @@ export function gaugeGeometry(aqi, { cx = 120, cy = 120, r = 100, max = 500, ins
   return { segments, needleAngle: r2(-90 + (clamp(aqi) / max) * 180), cx, cy, r };
 }
 
-/** Stroke-dash values for the "exposure reduced" donut. */
+/**
+ * Stroke-dash geometry for the SVG circular exposure reduction progress donut.
+ *
+ * @param {number} pct Percentage reduction (0-100)
+ * @param {number} [r=42] Radius
+ * @returns {{ r: number, circumference: number, dash: number, gap: number, pct: number }}
+ */
 export function donutGeometry(pct, r = 42) {
   const circumference = 2 * Math.PI * r;
   const p = Math.min(Math.max(Number.isFinite(pct) ? pct : 0, 0), 100);

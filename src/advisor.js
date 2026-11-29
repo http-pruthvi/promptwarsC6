@@ -12,6 +12,48 @@ import {
  * this output; it never invents numbers. All factors are indicative, simple assumptions.
  */
 
+/**
+ * @typedef {Object} CommuteProfile
+ * @property {'car'|'two_wheeler'|'auto_rickshaw'|'bus'|'metro'|'walk'|'cycle'|'wfh'} mode Transport mode
+ * @property {number} km One-way commute distance in kilometers
+ * @property {number} days Days commuted per week (0-7)
+ */
+
+/**
+ * @typedef {Object} HouseholdProfile
+ * @property {Array<'children'|'elderly'|'respiratory'|'pregnancy'>} sensitive Vulnerable members
+ * @property {CommuteProfile} commute Household commute profile
+ * @property {'lpg'|'png'|'electric'|'biomass'} cooking Cooking fuel source
+ * @property {'electric'|'biomass_coal'|'none'} heating Winter heating source
+ * @property {'good'|'average'|'poor'} sealing Level of home draft sealing
+ * @property {boolean} purifier Whether household already owns an air purifier
+ * @property {boolean} outdoorExercise Whether any member exercises outdoors
+ * @property {boolean} wasteBurningNearby Whether waste is burned in the vicinity
+ */
+
+/**
+ * @typedef {Object} ActionImpact
+ * @property {number|null} exposurePct Estimated reduction in 24h particulate exposure (%)
+ * @property {number|null} co2KgWeek Estimated carbon dioxide emissions avoided (kg CO2/week)
+ */
+
+/**
+ * @typedef {Object} ActionItem
+ * @property {string} id Unique action identifier
+ * @property {'routine'|'indoor'|'sustainable'|'community'} category Action domain
+ * @property {1|2|3} priority Recommended order of implementation (1 = immediate, 3 = secondary)
+ * @property {'low'|'medium'|'high'} effort User effort required
+ * @property {'free'|'low'|'medium'|'high'} cost Economic cost
+ * @property {string} title Localized action heading
+ * @property {string} tip Localized practical advice
+ * @property {ActionImpact} impact Quantified benefits
+ * @property {Object|null} [apply] Internal mitigation factors
+ */
+
+/**
+ * Physical assumptions and impact planning factors for air exposure and emissions.
+ * @readonly
+ */
 export const MODEL = Object.freeze({
   speedKmh: { car: 25, two_wheeler: 25, auto_rickshaw: 20, bus: 18, metro: 30, walk: 5, cycle: 14, wfh: 0 },
   co2KgPerKm: { car: 0.17, two_wheeler: 0.04, auto_rickshaw: 0.08, bus: 0.03, metro: 0.03, walk: 0, cycle: 0, wfh: 0 },
@@ -32,6 +74,11 @@ const round1 = (n) => Math.round(n * 10) / 10;
 /**
  * Ventilation-weighted average PM2.5 a person breathes over 24 h, given outdoor PM2.5,
  * the household profile and optional mitigations `m`.
+ *
+ * @param {HouseholdProfile} profile User household characteristics
+ * @param {number} outdoor Ambient outdoor PM2.5 concentration (ug/m3)
+ * @param {Object} [m] Mitigations to simulate
+ * @returns {number} Ventilation-weighted PM2.5 dose (ug/m3)
  */
 export function estimateExposure(profile, outdoor, m = {}) {
   const purifier = m.purifier ?? profile.purifier;
@@ -67,6 +114,18 @@ export function estimateExposure(profile, outdoor, m = {}) {
 
 const bandOf = (level) => (level <= 1 ? 'ok' : level === 2 ? 'caution' : 'avoid');
 
+/**
+ * Generates an end-to-end personalized air quality plan, schedule, and ranked mitigations.
+ *
+ * @param {Object} options Input parameters
+ * @param {Object|null} [options.aq] Normalized Open-Meteo air quality data
+ * @param {{ pm25?: number|null, pm10?: number|null }|null} [options.manual] Manual sensor input
+ * @param {HouseholdProfile} options.profile Validated household profile
+ * @param {'en'|'hi'|'mr'} [options.lang='en'] Output language code
+ * @param {string} [options.place=''] Display name for the resolved location
+ * @throws {HttpError} Throws 422 if neither sensor nor manual reading exists
+ * @returns {Object} Comprehensive advice payload with actions, impact metrics, and day plan
+ */
 export function buildAdvice({ aq = null, manual = null, profile, lang = 'en', place = '' }) {
   const L = pickLang(lang);
   const cur = aq?.current ?? {};

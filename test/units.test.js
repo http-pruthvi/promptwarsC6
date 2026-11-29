@@ -15,9 +15,10 @@ test('TtlCache expires entries and evicts the oldest past the cap', () => {
   c.set('a', 1); c.set('b', 2); c.set('c', 3);
   assert.equal(c.get('a'), undefined);
   assert.equal(c.get('b'), 2);
+  assert.equal(c.size, 2);
   t = 101;
   assert.equal(c.get('b'), undefined);
-  assert.equal(c.size, 1 - 1 + c.size);
+  assert.equal(c.size, 1);
 });
 
 test('rate limiter allows up to max per window then resets', () => {
@@ -29,9 +30,11 @@ test('rate limiter allows up to max per window then resets', () => {
   assert.equal(blocked.allowed, false);
   assert.ok(blocked.retryAfterSec >= 1);
   assert.equal(rl.check('other').allowed, true);
+  assert.equal(rl.size, 2);
   t = 1001;
   assert.equal(rl.check('ip').allowed, true);
   rl.sweep();
+  assert.equal(rl.size, 1);
 });
 
 test('parseAirQuality normalises data and falls back to the hourly value when `current` is missing', () => {

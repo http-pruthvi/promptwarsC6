@@ -88,4 +88,18 @@ test('factsFor exposes only computed numbers and the top three actions', () => {
   assert.equal(f.top_actions.length, 3);
   assert.equal(f.aqi, advice.current.aqi);
   assert.deepEqual(f.sensitive_members, ['children']);
+
+  const fNull = factsFor(advice, null);
+  assert.deepEqual(fNull.sensitive_members, []);
 });
+
+test('ask falls back when Gemini API throws or encounters network failure', async () => {
+  const a = createAssistant({
+    apiKey: 'test-key',
+    fetchImpl: async () => { throw new Error('network down'); },
+  });
+  const res = await a.ask({ question: 'Is it safe outside?', lang: 'en', context: { aqi: 150 } });
+  assert.equal(res.source, 'rules');
+  assert.ok(res.text.includes('purifier'));
+});
+

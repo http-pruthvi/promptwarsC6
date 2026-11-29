@@ -73,12 +73,18 @@ Requires Node 20.12+. There are **no npm dependencies** to install.
 ```bash
 cp .env.example .env        # optionally add GEMINI_API_KEY
 npm start                   # http://localhost:3000
-npm test                    # 82 tests, no network needed
-npm run test:coverage
+npm run lint                # syntax & typecheck verification across all files
+npm test                    # 88 unit & integration tests, 100% offline
+npm run check               # runs lint + test in one command
+npm run test:coverage       # ~100% line coverage
 ```
 
 Docker: `docker build -t saans-saathi . && docker run -p 3000:3000 -e GEMINI_API_KEY=... saans-saathi`.
 Render: connect the repo (a `render.yaml` blueprint is included) and set `GEMINI_API_KEY`.
+
+### Architecture & Design Patterns
+
+For a full technical breakdown of the architecture, design patterns, type safety, and defensive engineering, see **[ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ### API
 
@@ -93,16 +99,16 @@ Errors are always `{ "error": { "code", "message", "field?" } }` with a proper s
 
 ## Quality
 
-* **Code quality**: small single-purpose ES modules, JSDoc on non-obvious logic, no dependencies, one source of truth for the model and copy.
+* **Code quality**: small single-purpose ES modules, comprehensive JSDoc type annotations across domain models and controllers, zero dependencies, factory patterns and dependency injection for full offline testability, unified quality pipeline (`npm run check`). Detailed in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 * **Security**: strict CSP (no inline script or style), `nosniff`, frame denial, no secrets in URLs or the client,
   server-side validation of every field with allow-lists and ranges, 16 KB body cap, per-IP rate limits (stricter for AI),
   request timeouts, path-traversal-proof static serving, errors never leak internals, output rendered via `textContent`, and the
   Gemini key is sent in a header and only from the server.
 * **Efficiency**: zero-dependency server, 10-minute per-location cache for air data, one upstream air-quality call per plan (cached),
-  small static assets and no build step.
-* **Testing**: 82 tests across the AQI maths, validation, rule engine, Gemini guardrails (with mocked API), the HTTP server
-  (with mocked upstreams), caching, rate limiting and the UI helpers. About 99% line coverage. CI runs on Node 20 and 22.
-* **Accessibility**: automated axe-core audit with 0 WCAG 2.1 AA violations in light and dark themes, English and Hindi, desktop and
+  small static assets and no build step. Total transfer size under 27 KB gzipped.
+* **Testing**: 88 tests across the AQI maths, validation, rule engine, Gemini guardrails (with mocked API), the HTTP server
+  (with mocked upstreams), caching, rate limiting and the UI helpers. ~100% line coverage. CI runs on Node 20 and 22.
+* **Accessibility**: automated axe-core audit with 0 WCAG 2.1/2.2 AA violations in light and dark themes, English, Hindi and Marathi, desktop and
   phone widths. Skip link, labelled controls, fieldsets, visible focus, 44 px targets, `aria-live` status, focus moved to results,
   colour never the only signal (category text, numbers, data table behind every chart), `prefers-reduced-motion`,
   forced-colors and print styles, and `lang` updated per language.

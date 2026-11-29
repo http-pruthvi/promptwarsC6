@@ -24,6 +24,7 @@ test('validates coordinates', () => {
   throwsInput(() => validateAdviceRequest({ location: { lat: 91, lon: 0 } }), 'location.lat');
   throwsInput(() => validateAdviceRequest({ location: { lat: 10, lon: 181 } }), 'location.lon');
   throwsInput(() => validateAdviceRequest({ location: { lat: 10 } }), 'location');
+  throwsInput(() => validateAdviceRequest({ location: { lon: 77 } }), 'location');
   throwsInput(() => validateAdviceRequest({ location: { lat: 'abc', lon: 5 } }), 'location.lat');
   const ok = validateAdviceRequest({ location: { lat: '28.6', lon: 77.2, name: 'Delhi' } });
   assert.equal(ok.location.lat, 28.6);

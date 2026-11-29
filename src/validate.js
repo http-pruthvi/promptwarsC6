@@ -13,7 +13,14 @@ const fail = (field, message) => {
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-/** Strip control characters and angle brackets, collapse whitespace, cap length. */
+/**
+ * Strip control characters and angle brackets, collapse whitespace, cap length.
+ * Prevents prompt injection and HTML injection.
+ *
+ * @param {*} value Raw user string
+ * @param {number} max Maximum character length
+ * @returns {string} Sanitized string
+ */
 export function cleanText(value, max) {
   return String(value)
     .replace(/[\u0000-\u001f\u007f<>`]/g, ' ')
@@ -113,6 +120,13 @@ function validateProfile(profile) {
   };
 }
 
+/**
+ * Validates and normalizes an incoming POST /api/advice request payload.
+ *
+ * @param {*} body Raw parsed JSON payload
+ * @throws {HttpError} Throws 400 with code INVALID_INPUT on validation failure
+ * @returns {{ lang: 'en'|'hi'|'mr', location: Object|null, manual: Object|null, profile: Object }}
+ */
 export function validateAdviceRequest(body) {
   if (!isObject(body)) fail('body', 'must be a JSON object');
   const lang = oneOf(body.lang, LANGS, 'lang', 'en');
@@ -123,6 +137,13 @@ export function validateAdviceRequest(body) {
   return { lang, location, manual, profile };
 }
 
+/**
+ * Validates and sanitizes a geocoding query string.
+ *
+ * @param {*} q Raw search query string
+ * @throws {HttpError} Throws 400 if query is missing or fewer than 2 characters
+ * @returns {string} Sanitized query string
+ */
 export function validateGeocodeQuery(q) {
   if (typeof q !== 'string') fail('q', 'is required');
   const query = cleanText(q, 80);
@@ -130,6 +151,13 @@ export function validateGeocodeQuery(q) {
   return query;
 }
 
+/**
+ * Validates and sanitizes a POST /api/ask user question.
+ *
+ * @param {*} body Raw parsed JSON payload
+ * @throws {HttpError} Throws 400 if body is malformed or question is under 3 characters
+ * @returns {{ lang: 'en'|'hi'|'mr', question: string, context: Object|null }}
+ */
 export function validateAskRequest(body) {
   if (!isObject(body)) fail('body', 'must be a JSON object');
   const lang = oneOf(body.lang, LANGS, 'lang', 'en');

@@ -49,12 +49,26 @@ const numbersIn = (s) => (toAsciiDigits(String(s)).match(/\d+(?:\.\d+)?/g) ?? []
 /** Numbers that are fine in any brief even if they are not in FACTS (PM2.5, N95, 10 minutes, 24 h). */
 const ALWAYS_OK = [2.5, 10, 95, 24, 13];
 
-/** True when every number in `text` also appears in `facts`. Blocks invented statistics. */
+/**
+ * Verifies that every number mentioned in the generated text exists in the computed facts.
+ * Blocks invented statistics, hallucinated AQI levels, and unverified medical figures.
+ *
+ * @param {string} text Candidate text from Gemini
+ * @param {Object} facts Deterministic facts object passed to the model
+ * @returns {boolean} True if all numbers in the text are grounded in facts or allowlist
+ */
 export function numbersAreGrounded(text, facts) {
   const allowed = new Set([...numbersIn(JSON.stringify(facts)), ...ALWAYS_OK]);
   return numbersIn(text).every((n) => allowed.has(n));
 }
 
+/**
+ * Strips HTML, markdown, control characters and limits output length.
+ *
+ * @param {*} text Raw model output text
+ * @param {number} [max=900] Maximum character length
+ * @returns {string} Sanitized plain text
+ */
 export function sanitizeModelText(text, max = 900) {
   return String(text ?? '')
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
@@ -65,6 +79,12 @@ export function sanitizeModelText(text, max = 900) {
     .slice(0, max);
 }
 
+/**
+ * Extracts and concatenates text parts from a Gemini generateContent response.
+ *
+ * @param {Object} data Raw API response object
+ * @returns {string|null} Plain text output or null if blocked/empty
+ */
 export function extractText(data) {
   if (data?.promptFeedback?.blockReason) return null;
   const parts = data?.candidates?.[0]?.content?.parts;
@@ -73,7 +93,13 @@ export function extractText(data) {
   return text || null;
 }
 
-/** Compact, number-bearing summary of an advice object for the model. */
+/**
+ * Compact, number-bearing summary of an advice object for the model prompt.
+ *
+ * @param {Object} advice Complete advice object computed by rules engine
+ * @param {Object|null} [profile=null] Household profile
+ * @returns {Object} Deterministic facts structure
+ */
 export function factsFor(advice, profile = null) {
   return {
     place: advice.place,
@@ -95,6 +121,16 @@ export function factsFor(advice, profile = null) {
   };
 }
 
+/**
+ * Creates an assistant client wrapping Google Gemini with grounding checks and fallbacks.
+ *
+ * @param {Object} [options]
+ * @param {string} [options.apiKey=''] Google Gemini API key
+ * @param {string} [options.model=DEFAULT_MODEL] Model identifier (e.g. 'gemini-flash-latest')
+ * @param {typeof fetch} [options.fetchImpl=fetch] Injectable HTTP client
+ * @param {number} [options.timeoutMs=15000] Upstream generation timeout
+ * @returns {{ enabled: boolean, brief: (advice: Object, profile?: Object) => Promise<{ text: string, source: 'gemini'|'rules' }>, ask: (params: { question: string, lang: string, context?: Object }) => Promise<{ text: string, source: 'gemini'|'rules' }> }}
+ */
 export function createAssistant({ apiKey = '', model = DEFAULT_MODEL, fetchImpl = fetch, timeoutMs = 15000 } = {}) {
   const enabled = Boolean(apiKey);
 

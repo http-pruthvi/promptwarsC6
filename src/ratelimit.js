@@ -1,6 +1,12 @@
 /**
- * Fixed-window, in-memory rate limiter keyed by client id.
- * Good enough for a single instance; swap for a shared store when scaling out.
+ * Fixed-window, in-memory rate limiter keyed by client identifier.
+ * Prevents denial of service and API abuse.
+ *
+ * @param {Object} [options]
+ * @param {number} [options.windowMs=60000] Rate window duration in milliseconds
+ * @param {number} [options.max=30] Maximum allowed requests per window
+ * @param {() => number} [options.now] Epoch provider
+ * @returns {{ check: (key: string) => { allowed: boolean, remaining: number, retryAfterSec: number }, sweep: () => void, size: number }}
  */
 export function createRateLimiter({ windowMs = 60_000, max = 30, now = () => Date.now() } = {}) {
   const hits = new Map();
