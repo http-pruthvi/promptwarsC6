@@ -206,9 +206,22 @@ export const ACTIONS = {
   },
 };
 
-/** Replace {name} placeholders; unknown placeholders are left untouched. */
+/**
+ * Formats a localized template string by replacing `{key}` placeholders.
+ * Unmatched placeholders are preserved as-is.
+ *
+ * @param {string} template Template string with placeholder tokens
+ * @param {Record<string, string|number>} [params={}] Values to interpolate
+ * @returns {string} Interpolated result
+ */
 export function fmt(template, params = {}) {
   return String(template).replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));
 }
 
+/**
+ * Validates and falls back to default language ('en') if language is unsupported.
+ *
+ * @param {string} [lang] Language code to validate
+ * @returns {'en'|'hi'|'mr'} Sanitized language code
+ */
 export const pickLang = (lang) => (['en', 'hi', 'mr'].includes(lang) ? lang : DEFAULT_LANG);

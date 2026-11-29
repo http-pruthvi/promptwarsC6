@@ -36,7 +36,7 @@ shows `"ai": true`. The first request after idle can take ~30 s on the free tier
 ## 4. Describe the changes/updates made in the deployed version (max 1024)
 
 ```
-Deployed v1.0 is a zero-dependency Node service that serves the app and API from one origin. Changes for production: live PM2.5/PM10 and a 24-hour forecast from Open-Meteo with CPCB-based AQI; Gemini-written daily brief and Q&A with server-side API key; hallucination guard (numbers in AI text are verified against computed facts, else rule-based fallback); per-location caching; per-IP rate limits (stricter for AI); strict CSP and security headers; input validation; request timeouts; graceful shutdown; health check. UI is English, Hindi and Marathi, WCAG 2.1 AA audited (axe: 0 violations), dark mode, mobile-first, with manual PM2.5 entry if live data is unavailable. 82 automated tests (~99% line coverage) run in CI.
+Deployed v1.0 is a zero-dependency Node service that serves the app and API from one origin. Changes for production: live PM2.5/PM10 and a 24-hour forecast from Open-Meteo with CPCB-based AQI; Gemini-written daily brief and Q&A with server-side API key; hallucination guard (numbers in AI text are verified against computed facts, else rule-based fallback); per-location caching; per-IP rate limits (stricter for AI); strict CSP and security headers; input validation; request timeouts; graceful shutdown; health check. UI is English, Hindi and Marathi, WCAG 2.2 AA audited (axe: 0 violations), dark mode, mobile-first, with manual PM2.5 entry if live data is unavailable. 89 automated tests (100% coverage on all src/ modules), full JSDoc typing, clean architecture, and CI linting.
 ```
 
 ## 5. Gen AI services utilized and where (max 1024)

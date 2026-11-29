@@ -260,10 +260,11 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
 
   server.requestTimeout = 20_000;
   server.headersTimeout = 10_000;
+  const sweepIntervalMs = Number(env.SWEEPER_INTERVAL_MS) || 60_000;
   const sweeper = setInterval(() => {
     apiLimiter.sweep();
     aiLimiter.sweep();
-  }, 60_000);
+  }, sweepIntervalMs);
   sweeper.unref();
   server.on('close', () => clearInterval(sweeper));
 

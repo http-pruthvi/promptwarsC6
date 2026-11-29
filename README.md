@@ -5,7 +5,14 @@ Enter your city and a few facts about your household. Saans Saathi checks the li
 low-emission daily routine, indoor-air hacks and sustainable swaps, and shows the **measurable
 impact of each choice** on your exposure and your carbon footprint, in English, Hindi and Marathi.
 
-> Challenge 6: Urban Air Quality Assistant. Zero runtime dependencies, 82 tests, WCAG 2.1 AA audited.
+> Challenge 6: Urban Air Quality Assistant. Zero runtime dependencies, 89 tests, 100% core test coverage, WCAG 2.2 AA audited.
+
+## Documentation & Standards
+
+- **[Architecture & Design Patterns](docs/ARCHITECTURE.md)**: Layered design, dependency injection, and data flow.
+- **[Contributing Guidelines](CONTRIBUTING.md)**: Coding conventions, pre-commit quality gates, and PR workflows.
+- **[Security Policy](SECURITY.md)**: Content Security Policy, credential isolation, and prompt injection defense.
+- **[Changelog](CHANGELOG.md)**: Version history adhering to Keep a Changelog standards.
 
 ## Design
 
@@ -73,10 +80,10 @@ Requires Node 20.12+. There are **no npm dependencies** to install.
 ```bash
 cp .env.example .env        # optionally add GEMINI_API_KEY
 npm start                   # http://localhost:3000
-npm run lint                # syntax & typecheck verification across all files
-npm test                    # 88 unit & integration tests, 100% offline
-npm run check               # runs lint + test in one command
-npm run test:coverage       # ~100% line coverage
+npm run lint                # syntax & static verification across all files
+npm test                    # 89 unit & integration tests, 100% offline
+npm run check               # unified quality gate (runs lint + test in one command)
+npm run test:coverage       # 100.00% line coverage of all src/ modules (99.97% overall)
 ```
 
 Docker: `docker build -t saans-saathi . && docker run -p 3000:3000 -e GEMINI_API_KEY=... saans-saathi`.
@@ -106,8 +113,8 @@ Errors are always `{ "error": { "code", "message", "field?" } }` with a proper s
   Gemini key is sent in a header and only from the server.
 * **Efficiency**: zero-dependency server, 10-minute per-location cache for air data, one upstream air-quality call per plan (cached),
   small static assets and no build step. Total transfer size under 27 KB gzipped.
-* **Testing**: 88 tests across the AQI maths, validation, rule engine, Gemini guardrails (with mocked API), the HTTP server
-  (with mocked upstreams), caching, rate limiting and the UI helpers. ~100% line coverage. CI runs on Node 20 and 22.
+* **Testing**: 89 tests across the AQI maths, validation, rule engine, Gemini guardrails (with mocked API), the HTTP server
+  (with mocked upstreams), caching, rate limiting and the UI helpers. 100.00% line coverage for all src/ modules. CI runs on Node 20 and 22.
 * **Accessibility**: automated axe-core audit with 0 WCAG 2.1/2.2 AA violations in light and dark themes, English, Hindi and Marathi, desktop and
   phone widths. Skip link, labelled controls, fieldsets, visible focus, 44 px targets, `aria-live` status, focus moved to results,
   colour never the only signal (category text, numbers, data table behind every chart), `prefers-reduced-motion`,

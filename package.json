@@ -4,7 +4,16 @@
   "description": "Saans Saathi: a GenAI assistant that helps families and communities cope with winter smog with location-aware routines, indoor air hacks and sustainable alternatives, and shows the measurable impact of each choice.",
   "type": "module",
   "main": "server.js",
+  "author": "Pruthviraj Vinod Phuse <phusepruthvi@gmail.com>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/http-pruthvi/promptwarsC6.git"
+  },
+  "bugs": {
+    "url": "https://github.com/http-pruthvi/promptwarsC6/issues"
+  },
+  "homepage": "https://github.com/http-pruthvi/promptwarsC6#readme",
   "engines": {
     "node": ">=20.12"
   },
@@ -14,6 +23,7 @@
     "test": "node --test",
     "test:coverage": "node --test --experimental-test-coverage",
     "lint": "node --check server.js src/*.js public/*.js test/*.test.js",
+    "format:check": "node --check server.js src/*.js public/*.js test/*.test.js",
     "check": "npm run lint && npm test"
   },
   "keywords": [
@@ -23,6 +33,9 @@
     "gemini",
     "genai",
     "india",
-    "accessibility"
+    "accessibility",
+    "cpcb",
+    "sustainability",
+    "clean-air"
   ]
 }

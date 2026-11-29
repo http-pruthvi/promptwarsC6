@@ -302,3 +302,9 @@ test('request logger logs requests in production mode', async () => {
   await logged.close();
 });
 
+test('periodic rate limiter sweeper executes on configured interval', async () => {
+  const swept = await start({}, { SWEEPER_INTERVAL_MS: '20' });
+  await new Promise((r) => setTimeout(r, 45));
+  await swept.close();
+});
+

@@ -1,5 +1,9 @@
-/** Interface copy in English, Hindi and Marathi. Plan content itself is translated by the server. */
+/**
+ * @fileoverview Interface localization dictionaries and helpers for English, Hindi, and Marathi.
+ * Plan content itself is translated server-side to guarantee offline availability.
+ */
 
+/** @constant {Array<'en'|'hi'|'mr'>} Supported language codes */
 export const LANGS = ['en', 'hi', 'mr'];
 
 export const UI = {
@@ -296,11 +300,24 @@ export const UI = {
   },
 };
 
-/** Replace {name} placeholders. */
+/**
+ * Formats a localized template string by replacing `{key}` placeholders.
+ * Unmatched placeholders are preserved.
+ *
+ * @param {string} template Template string containing `{key}` tokens
+ * @param {Record<string, string|number>} [params={}] Key-value substitution dictionary
+ * @returns {string} Formatted string
+ */
 export function fmt(template, params = {}) {
   return String(template).replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));
 }
 
+/**
+ * Detects the most appropriate supported language based on preferred setting or browser navigator.
+ *
+ * @param {string|null|undefined} preferred User's persisted language preference
+ * @returns {'en'|'hi'|'mr'} Resolved language code
+ */
 export function detectLang(preferred) {
   if (LANGS.includes(preferred)) return preferred;
   const nav = (typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en').slice(0, 2).toLowerCase();

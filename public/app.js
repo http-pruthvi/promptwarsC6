@@ -1,22 +1,77 @@
+/**
+ * @fileoverview Main client-side application controller for Saans Saathi.
+ * Handles DOM interaction, form state persistence, location selection,
+ * asynchronous plan generation, interactive Q&A via Gemini API, and dynamic
+ * SVG data visualizations (CPCB AQI gauge, diurnal forecast, exposure donut).
+ */
+
 import { UI, LANGS, fmt, detectLang } from './i18n.js';
 import { barGeometry, buildAdviceRequest, shareText, formatNumber, gaugeGeometry, donutGeometry } from './lib.js';
 
+/**
+ * Shorthand document.getElementById lookup.
+ * @param {string} id Element ID
+ * @returns {HTMLElement|null}
+ */
 const $ = (id) => document.getElementById(id);
+
+/** @constant {string} SVG namespace URI for procedural vector elements */
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/**
+ * Resilient localStorage wrapper with try/catch fallbacks.
+ * Prevents throwing when localStorage is disabled or restricted.
+ */
 const store = {
+  /**
+   * Retrieves an item from storage.
+   * @param {string} key Storage key
+   * @returns {string|null} Stored value or null
+   */
   get(key) {
     try { return localStorage.getItem(key); } catch { return null; }
   },
+  /**
+   * Persists an item to storage.
+   * @param {string} key Storage key
+   * @param {string} value Value to store
+   */
   set(key, value) {
     try { localStorage.setItem(key, value); } catch { /* storage may be blocked */ }
   },
 };
 
+/**
+ * Application state container.
+ * @typedef {Object} AppState
+ * @property {'en'|'hi'|'mr'} lang Active UI language code
+ * @property {{ lat: number, lon: number, name: string }|null} selected Resolved geocoded location
+ * @property {Object|null} lastBody Cached advice request payload for re-translations
+ * @property {Object|null} lastAdvice Cached advice response for Q&A context and sharing
+ * @property {boolean} busy Loading indicator lock
+ */
+
+/** @type {AppState} */
 const state = { lang: detectLang(store.get('ss.lang')), selected: null, lastBody: null, lastAdvice: null, busy: false };
 
+/**
+ * Formats a localized UI string by key with template substitutions.
+ * @param {string} key Localization dictionary key
+ * @param {Record<string, string|number>} [params] Template parameters
+ * @returns {string} Formatted localized string
+ */
 const t = (key, params) => fmt(UI[state.lang][key] ?? UI.en[key] ?? key, params);
 
+/**
+ * Declarative DOM element builder.
+ * @param {string} tag HTML tag name
+ * @param {Object} [options] Element attributes and text
+ * @param {string} [options.cls] CSS class list
+ * @param {string} [options.text] Inner text content
+ * @param {Record<string, string>} [options.attrs] Attribute key-value pairs
+ * @param {Array<Node|string>} [children] Child elements or text nodes
+ * @returns {HTMLElement} Created DOM element
+ */
 function el(tag, { cls, text, attrs } = {}, children = []) {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -26,7 +81,13 @@ function el(tag, { cls, text, attrs } = {}, children = []) {
   return node;
 }
 
-
+/**
+ * Declarative SVG element builder.
+ * @param {string} name SVG tag name
+ * @param {Record<string, string|number>} [attrs] SVG attributes
+ * @param {Array<SVGElement>} [children] Child SVG elements
+ * @returns {SVGElement} Created SVG element
+ */
 function ns(name, attrs = {}, children = []) {
   const node = document.createElementNS(SVG_NS, name);
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
@@ -34,29 +95,51 @@ function ns(name, attrs = {}, children = []) {
   return node;
 }
 
-/** Line icon from the sprite in index.html. Always decorative. */
+/**
+ * Constructs a decorative inline SVG icon referencing the symbol sprite in index.html.
+ * @param {string} name Sprite symbol ID suffix (without `i-` prefix)
+ * @param {string} [cls='ic'] CSS class name
+ * @returns {SVGElement} Decorative SVG icon
+ */
 function icon(name, cls = 'ic') {
   return ns('svg', { class: cls, 'aria-hidden': 'true', focusable: 'false' }, [ns('use', { href: `#i-${name}` })]);
 }
 
+/** @type {Record<string, string>} Mapping from action ID to icon sprite symbol name */
 const ACTION_ICONS = {
   shift_exercise: 'clock', exercise_indoors: 'home', n95_mask: 'mask', switch_commute: 'bus', run_purifier: 'fan',
   purifier_care: 'fan', seal_gaps: 'window', smart_ventilation: 'wind', clean_cooking: 'flame', kitchen_vent: 'flame',
   warm_without_burning: 'flame', stop_waste_burning: 'factory', wet_clean: 'drop', protect_children: 'heart',
   protect_elderly: 'heart', protect_respiratory: 'heart', protect_pregnancy: 'heart', community_share: 'people', myth_plants: 'leaf',
 };
+
+/** @type {Record<string, string>} Mapping from day-plan time slot to icon sprite symbol name */
 const SLOT_ICONS = { morning: 'sunrise', midday: 'sun', evening: 'moon' };
 
+/**
+ * Builds an icon chip container with unified brand teal styling.
+ * @param {string} name Icon sprite symbol name
+ * @returns {HTMLElement} Chip icon element
+ */
 function chipIcon(name) {
   return el('span', { cls: 'chip-ic' }, [icon(name)]);
 }
 
+/**
+ * Dispatches an accessible message to screen readers via an aria-live region.
+ * @param {string} message Message announced to assistive technologies
+ */
 function announce(message) {
   $('status').textContent = '';
   // A short delay makes screen readers re-announce identical messages.
   setTimeout(() => { $('status').textContent = message; }, 30);
 }
 
+/**
+ * Displays a visible form validation or network error alert.
+ * @param {string} message User-facing error message
+ * @param {string} [focusId] Optional element ID to move keyboard focus to
+ */
 function showError(message, focusId) {
   const box = $('formError');
   box.textContent = message;
@@ -64,6 +147,9 @@ function showError(message, focusId) {
   if (focusId && $(focusId)) $(focusId).focus();
 }
 
+/**
+ * Resets and hides any active form validation error messages.
+ */
 function clearError() {
   $('formError').hidden = true;
   $('formError').textContent = '';
@@ -72,6 +158,9 @@ function clearError() {
 
 /* ---------- i18n ---------- */
 
+/**
+ * Applies the current language translation strings across all data-i18n DOM nodes.
+ */
 function applyI18n() {
   document.documentElement.lang = state.lang;
   document.querySelectorAll('[data-i18n]').forEach((node) => { node.textContent = t(node.dataset.i18n); });
@@ -81,6 +170,10 @@ function applyI18n() {
   renderSelected();
 }
 
+/**
+ * Switches the active application language and re-translates the current view.
+ * @param {'en'|'hi'|'mr'} lang Selected language code
+ */
 async function setLang(lang) {
   if (!LANGS.includes(lang) || lang === state.lang) return;
   state.lang = lang;
@@ -94,10 +187,27 @@ async function setLang(lang) {
 
 /* ---------- API ---------- */
 
+/**
+ * Structured client API error carrying an error code and optional invalid field.
+ */
 class ApiError extends Error {
+  /**
+   * @param {string} code Machine-readable error code
+   * @param {string} message Human-readable localized error message
+   * @param {string} [field] Specific invalid input field identifier
+   */
   constructor(code, message, field) { super(message); this.code = code; this.field = field; }
 }
 
+/**
+ * Asynchronous JSON API client with error mapping and timeout handling.
+ * @param {string} path Endpoint URI
+ * @param {Object} [options] Fetch configuration
+ * @param {'GET'|'POST'} [options.method='GET'] HTTP method
+ * @param {Object} [options.body] Request payload
+ * @throws {ApiError} Throws normalized client API error
+ * @returns {Promise<any>} Parsed response data
+ */
 async function api(path, { method = 'GET', body } = {}) {
   let res;
   try {
@@ -115,6 +225,11 @@ async function api(path, { method = 'GET', body } = {}) {
   return data;
 }
 
+/**
+ * Resolves user-friendly localized copy for an ApiError instance.
+ * @param {ApiError} err Error thrown by API call
+ * @returns {string} Localized message
+ */
 function messageFor(err) {
   switch (err.code) {
     case 'RATE_LIMITED': return t('errRate');
@@ -128,10 +243,17 @@ function messageFor(err) {
 
 /* ---------- location ---------- */
 
+/**
+ * Updates the visual selection tag showing the currently selected location.
+ */
 function renderSelected() {
   $('selectedPlace').textContent = state.selected ? `${t('selected')} ${state.selected.name}` : '';
 }
 
+/**
+ * Updates selected place state and announces the choice to assistive tech.
+ * @param {{ lat: number, lon: number, name: string }} place Resolved place entity
+ */
 function selectPlace(place) {
   state.selected = place;
   renderSelected();
@@ -139,6 +261,9 @@ function selectPlace(place) {
   announce(`${t('selected')} ${place.name}`);
 }
 
+/**
+ * Geocodes the text input in the city search field and populates search results.
+ */
 async function searchPlace() {
   clearError();
   const q = $('place').value.trim();
@@ -168,6 +293,9 @@ async function searchPlace() {
   }
 }
 
+/**
+ * Requests device GPS coordinates via HTML5 Geolocation API.
+ */
 function useMyLocation() {
   clearError();
   if (!navigator.geolocation) { showError(t('locDenied'), 'place'); return; }
@@ -184,6 +312,10 @@ function useMyLocation() {
 
 /* ---------- form state ---------- */
 
+/**
+ * Serializes all input controls into a raw form data object.
+ * @returns {Record<string, any>} Form snapshot
+ */
 function readForm() {
   return {
     selected: state.selected,
@@ -202,11 +334,17 @@ function readForm() {
   };
 }
 
+/**
+ * Saves current form values into localStorage for seamless recovery.
+ */
 function saveForm() {
   const v = readForm();
   store.set('ss.form', JSON.stringify({ ...v, manualPm25: '' }));
 }
 
+/**
+ * Restores previously stored form values from localStorage.
+ */
 function restoreForm() {
   let v = null;
   try { v = JSON.parse(store.get('ss.form') ?? 'null'); } catch { v = null; }
@@ -227,6 +365,9 @@ function restoreForm() {
   $('wasteBurning').checked = Boolean(v.wasteBurning);
 }
 
+/**
+ * Enables or disables commute distance/frequency inputs when Work-From-Home is active.
+ */
 function syncCommuteInputs() {
   const wfh = $('commuteMode').value === 'wfh';
   $('commuteKm').disabled = wfh;
@@ -235,6 +376,10 @@ function syncCommuteInputs() {
 
 /* ---------- rendering ---------- */
 
+/**
+ * Renders the 24-hour diurnal forecast SVG bar chart and accessible data table.
+ * @param {Object} advice Advice payload from API
+ */
 function renderChart(advice) {
   const host = $('chart');
   host.replaceChildren();
@@ -286,6 +431,10 @@ function renderChart(advice) {
   });
 }
 
+/**
+ * Renders prioritized actionable recommendation cards with quantified impact badges.
+ * @param {Object} advice Advice payload containing actions array
+ */
 function renderActions(advice) {
   const list = $('actionList');
   list.replaceChildren();
@@ -306,6 +455,10 @@ function renderActions(advice) {
   });
 }
 
+/**
+ * Renders the 6-tier CPCB AQI semicircle gauge with needle and tier arcs.
+ * @param {Object} c Current air quality object containing aqi, level, categoryLabel
+ */
 function renderGauge(c) {
   const host = $('gauge');
   host.replaceChildren();
@@ -326,6 +479,10 @@ function renderGauge(c) {
   host.append(svg);
 }
 
+/**
+ * Renders the circular SVG exposure reduction percentage donut chart.
+ * @param {number} pct Percentage reduction (0-100)
+ */
 function renderDonut(pct) {
   const host = $('donut');
   host.replaceChildren();
@@ -341,6 +498,10 @@ function renderDonut(pct) {
   host.append(svg);
 }
 
+/**
+ * Coordinates rendering of all results sections once an advice plan is returned.
+ * @param {Object} advice Complete advice payload from /api/advice
+ */
 function renderResults(advice) {
   state.lastAdvice = advice;
   const c = advice.current;
@@ -392,6 +553,11 @@ function renderResults(advice) {
 
 /* ---------- plan request ---------- */
 
+/**
+ * Dispatches an asynchronous request to /api/advice using cached request body.
+ * @param {Object} [options] Call options
+ * @param {boolean} [options.silent=false] Whether to suppress aria-live announcements and focus shifts
+ */
 async function requestPlan({ silent = false } = {}) {
   state.busy = true;
   $('submitBtn').disabled = true;
@@ -416,6 +582,11 @@ async function requestPlan({ silent = false } = {}) {
   }
 }
 
+/**
+ * Primary form submission event listener.
+ * Validates inputs, persists selections to storage, and initiates plan creation.
+ * @param {Event} event Form submit event
+ */
 async function onSubmit(event) {
   event.preventDefault();
   clearError();
@@ -429,6 +600,11 @@ async function onSubmit(event) {
   await requestPlan();
 }
 
+/**
+ * Q&A assistant form submission event listener.
+ * Sends sanitized user question and current air quality context to /api/ask.
+ * @param {Event} event Form submit event
+ */
 async function onAsk(event) {
   event.preventDefault();
   const question = $('question').value.trim();
@@ -451,6 +627,9 @@ async function onAsk(event) {
   }
 }
 
+/**
+ * Web Share API dispatcher with clipboard fallback.
+ */
 async function onShare() {
   if (!state.lastAdvice) return;
   const text = shareText(state.lastAdvice, UI[state.lang]);
@@ -468,6 +647,10 @@ async function onShare() {
 
 /* ---------- init ---------- */
 
+/**
+ * Application initialization lifecycle.
+ * Restores persisted state, sets up language bindings, and registers DOM event listeners.
+ */
 function init() {
   restoreForm();
   applyI18n();
