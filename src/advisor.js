@@ -40,8 +40,8 @@ import {
 /**
  * @typedef {Object} ActionItem
  * @property {string} id Unique action identifier
- * @property {'routine'|'indoor'|'sustainable'|'community'} category Action domain
- * @property {1|2|3} priority Recommended order of implementation (1 = immediate, 3 = secondary)
+ * @property {'routine'|'indoor'|'sustainable'|'community'|'health'} category Action domain
+ * @property {number} priority Recommended order of implementation (1 = immediate, 3 = secondary)
  * @property {'low'|'medium'|'high'} effort User effort required
  * @property {'free'|'low'|'medium'|'high'} cost Economic cost
  * @property {string} title Localized action heading

@@ -41,7 +41,7 @@ export const CIGARETTE_PM25 = 22;
  * Computes a piecewise linear sub-index across CPCB breakpoint bands.
  *
  * @param {number|null} value Pollutant concentration (ug/m3)
- * @param {Array<[number, number, number, number]>} bands Range mapping array
+ * @param {number[][]} bands Range mapping array
  * @returns {number|null} Interpolated integer sub-index (0-500) or null if invalid
  */
 export function subIndex(value, bands) {
@@ -64,7 +64,7 @@ export function categoryFor(aqi) {
  * Computes official CPCB AQI from available particulate concentrations.
  *
  * @param {{ pm25?: number|null, pm10?: number|null }} concentrations Input particle concentrations
- * @returns {{ aqi: number, level: 0|1|2|3|4|5, category: string, dominant: 'pm25'|'pm10' } | null}
+ * @returns {{ aqi: number, level: number, category: string, dominant: 'pm25'|'pm10', subIndices: { pm25: number|null, pm10: number|null } } | null}
  */
 export function computeAqi({ pm25, pm10 }) {
   const s25 = pm25SubIndex(pm25);
@@ -125,7 +125,7 @@ export function meanPm25(hours) {
  * @param {number} [options.dayStart=6] Earliest permitted hour
  * @param {number} [options.dayEnd=20] Latest permitted hour
  * @param {number} [options.horizon=30] Forecast forward limit in hours
- * @returns {{ start: string, end: string, avgPm25: number } | null}
+ * @returns {{ date: string, start: string, end: string, avgPm25: number } | null}
  */
 export function bestWindow(hourly, nowTime, { windowHours = 2, dayStart = 6, dayEnd = 20, horizon = 30 } = {}) {
   const hours = hoursFrom(hourly, nowTime, horizon);
