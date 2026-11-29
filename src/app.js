@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
@@ -173,7 +173,9 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
       return sendJson(res, 404, { error: { code: 'NOT_FOUND', message: 'Not found.' } });
     }
     try {
-      let data = await readFile(file);
+      const [info, raw] = await Promise.all([stat(file), readFile(file)]);
+      let data = raw;
+      const version = `${info.mtimeMs}:${info.size}`;
       const ext = path.extname(file).toLowerCase();
       const headers = {
         ...SECURITY_HEADERS,
@@ -183,8 +185,8 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
       };
       if (COMPRESSIBLE.has(ext) && data.length > 512 && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
         let packed = gzipCache.get(file);
-        if (!packed || packed.source !== data.length) {
-          packed = { source: data.length, body: gzipSync(data, { level: 9 }) };
+        if (!packed || packed.version !== version) {
+          packed = { version, body: gzipSync(data, { level: 9 }) };
           gzipCache.set(file, packed);
         }
         data = packed.body;

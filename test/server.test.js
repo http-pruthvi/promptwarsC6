@@ -87,6 +87,30 @@ test('text assets are gzip-compressed when the client accepts it, and plain othe
   assert.ok(raw.size < plainBytes / 2);
 });
 
+test('gzip cache is invalidated when a file changes, even if its size does not', async () => {
+  const { mkdtempSync, writeFileSync, utimesSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'ss-'));
+  const file = join(dir, 'a.js');
+  writeFileSync(file, `// ${'A'.repeat(800)}`);
+  const app = createApp({ env: { NODE_ENV: 'test' }, publicDir: dir });
+  await new Promise((r) => app.listen(0, '127.0.0.1', r));
+  try {
+    const url = `http://127.0.0.1:${app.address().port}/a.js`;
+    // fetch decodes gzip transparently, so the text is the served content
+    const get = async () => (await fetch(url, { headers: { 'Accept-Encoding': 'gzip' } })).text();
+    assert.ok((await get()).includes('AAAA'));
+    writeFileSync(file, `// ${'B'.repeat(800)}`); // same size, new content
+    const later = new Date(Date.now() + 5000);
+    utimesSync(file, later, later);
+    assert.ok((await get()).includes('BBBB'));
+  } finally {
+    app.closeAllConnections?.();
+    await new Promise((r) => app.close(r));
+  }
+});
+
 test('path traversal and unknown paths are refused', async () => {
   for (const p of ['/%2e%2e/package.json', '/..%2fpackage.json', '/nope.txt', '/src/app.js']) {
     const res = await fetch(ctx.base + p);

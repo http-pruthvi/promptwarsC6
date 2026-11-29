@@ -1,5 +1,5 @@
 import { UI, LANGS, fmt, detectLang } from './i18n.js';
-import { barGeometry, buildAdviceRequest, shareText, formatNumber } from './lib.js';
+import { barGeometry, buildAdviceRequest, shareText, formatNumber, gaugeGeometry, donutGeometry } from './lib.js';
 
 const $ = (id) => document.getElementById(id);
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -24,6 +24,32 @@ function el(tag, { cls, text, attrs } = {}, children = []) {
   for (const [k, v] of Object.entries(attrs ?? {})) node.setAttribute(k, v);
   for (const c of children) node.append(c);
   return node;
+}
+
+
+function ns(name, attrs = {}, children = []) {
+  const node = document.createElementNS(SVG_NS, name);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  for (const c of children) node.append(c);
+  return node;
+}
+
+/** Line icon from the sprite in index.html. Always decorative. */
+function icon(name, cls = 'ic') {
+  return ns('svg', { class: cls, 'aria-hidden': 'true', focusable: 'false' }, [ns('use', { href: `#i-${name}` })]);
+}
+
+const ACTION_ICONS = {
+  shift_exercise: 'clock', exercise_indoors: 'home', n95_mask: 'mask', switch_commute: 'bus', run_purifier: 'fan',
+  purifier_care: 'fan', seal_gaps: 'window', smart_ventilation: 'wind', clean_cooking: 'flame', kitchen_vent: 'flame',
+  warm_without_burning: 'flame', stop_waste_burning: 'factory', wet_clean: 'drop', protect_children: 'heart',
+  protect_elderly: 'heart', protect_respiratory: 'heart', protect_pregnancy: 'heart', community_share: 'people', myth_plants: 'leaf',
+};
+const CATEGORY_COLORS = { routine: 'blue', indoor: 'green', sustainable: 'yellow', community: 'blue', health: 'red' };
+const SLOT_ICONS = { morning: ['sunrise', 'yellow'], midday: ['sun', 'blue'], evening: ['moon', 'red'] };
+
+function chipIcon(name, color) {
+  return el('span', { cls: `chip-ic ${color}` }, [icon(name)]);
 }
 
 function announce(message) {
@@ -51,7 +77,7 @@ function applyI18n() {
   document.documentElement.lang = state.lang;
   document.querySelectorAll('[data-i18n]').forEach((node) => { node.textContent = t(node.dataset.i18n); });
   document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => { node.setAttribute('placeholder', t(node.dataset.i18nPlaceholder)); });
-  document.querySelectorAll('.lang-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
+  document.querySelectorAll('.seg-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
   document.title = `Saans Saathi: ${t('tagline')}`;
   renderSelected();
 }
@@ -271,23 +297,61 @@ function renderActions(advice) {
       el('span', { cls: 'tag', text: t(`effort_${a.effort}`) }),
       el('span', { cls: 'tag', text: t(`cost_${a.cost}`) }),
     ]);
-    const item = el('li', { cls: `action p${a.priority}` }, [tags, el('h4', { text: a.title }), el('p', { text: a.tip })]);
+    const body = el('div', { cls: 'a-body' }, [tags, el('h4', { text: a.title }), el('p', { text: a.tip })]);
     const chips = [];
     if (a.impact.exposurePct) chips.push(el('span', { cls: 'chip', text: t('chipExposure', { n: a.impact.exposurePct }) }));
     if (a.impact.co2KgWeek) chips.push(el('span', { cls: 'chip co2', text: t('chipCo2', { n: formatNumber(a.impact.co2KgWeek) }) }));
-    if (chips.length) item.append(el('div', { cls: 'chips' }, chips));
-    list.append(item);
+    if (chips.length) body.append(el('div', { cls: 'chips' }, chips));
+    const ic = chipIcon(ACTION_ICONS[a.id] ?? 'check', CATEGORY_COLORS[a.category] ?? 'blue');
+    list.append(el('li', { cls: `action p${a.priority}` }, [ic, body]));
   });
+}
+
+function renderGauge(c) {
+  const host = $('gauge');
+  host.replaceChildren();
+  const g = gaugeGeometry(c.aqi);
+  const svg = ns('svg', { viewBox: '0 0 240 190', role: 'img', 'aria-label': t('gaugeLabel', { aqi: c.aqi, cat: c.categoryLabel }) });
+  g.segments.forEach((s) => svg.append(ns('path', { d: s.d, class: `gseg l${s.level}${s.level === c.level ? ' on' : ''}`, fill: 'none', 'stroke-width': 18 })));
+  svg.append(
+    ns('g', { class: 'needle', transform: `rotate(${g.needleAngle} ${g.cx} ${g.cy})` }, [
+      ns('line', { x1: g.cx, y1: g.cy, x2: g.cx, y2: g.cy - 76 }),
+      ns('circle', { cx: g.cx, cy: g.cy, r: 9 }),
+    ]),
+  );
+  const txt = (attrs, text) => { const n = ns('text', { 'aria-hidden': 'true', ...attrs }); n.textContent = text; return n; };
+  svg.append(txt({ class: 'g-num', x: g.cx, y: 168, 'text-anchor': 'middle' }, String(c.aqi)));
+  svg.append(txt({ class: 'g-cap', x: g.cx, y: 184, 'text-anchor': 'middle' }, 'AQI'));
+  svg.append(txt({ class: 'g-end', x: 20, y: 136, 'text-anchor': 'middle' }, '0'));
+  svg.append(txt({ class: 'g-end', x: 220, y: 136, 'text-anchor': 'middle' }, '500'));
+  host.append(svg);
+}
+
+function renderDonut(pct) {
+  const host = $('donut');
+  host.replaceChildren();
+  const d = donutGeometry(pct);
+  const svg = ns('svg', { viewBox: '0 0 100 100', role: 'img', 'aria-label': `${d.pct}% ${t('donutCap')}` });
+  svg.append(ns('circle', { class: 'track', cx: 50, cy: 50, r: d.r }));
+  svg.append(ns('circle', { class: 'val', cx: 50, cy: 50, r: d.r, 'stroke-dasharray': `${d.dash} ${d.gap}`, transform: 'rotate(-90 50 50)' }));
+  const num = ns('text', { class: 'd-num', x: 50, y: 52, 'text-anchor': 'middle', 'aria-hidden': 'true' });
+  num.textContent = `−${d.pct}%`;
+  const cap = ns('text', { class: 'd-cap', x: 50, y: 66, 'text-anchor': 'middle', 'aria-hidden': 'true' });
+  cap.textContent = t('donutCap');
+  svg.append(num, cap);
+  host.append(svg);
 }
 
 function renderResults(advice) {
   state.lastAdvice = advice;
   const c = advice.current;
 
-  $('aqiBadge').className = `aqi-badge lvl-${c.level}`;
-  $('aqiNum').textContent = c.aqi;
+  $('resHero').className = `card hero lvl-${c.level}`;
+  document.body.dataset.level = String(c.level);
+  renderGauge(c);
   $('resPlace').textContent = advice.place;
   $('resCategory').textContent = c.categoryLabel;
+  $('resCategory').className = `cat-pill lvl-${c.level}`;
   const pmLine = t(c.pm25Estimated ? 'pmLineEst' : 'pmLine', { pm25: formatNumber(c.pm25) });
   $('resMeta').textContent = c.pm10 === null ? pmLine : `${pmLine} · ${t('pm10Line', { pm10: formatNumber(c.pm10) })}`;
   $('resCigs').textContent = t('cigs', { n: formatNumber(c.cigarettesPerDay) });
@@ -303,6 +367,7 @@ function renderResults(advice) {
   $('meterPlan').value = im.withPlanPm25;
   $('meterNowVal').textContent = `${formatNumber(im.baselinePm25)} µg/m³`;
   $('meterPlanVal').textContent = `${formatNumber(im.withPlanPm25)} µg/m³`;
+  renderDonut(im.reductionPct);
   $('impactSummary').textContent = im.co2KgPerWeek > 0
     ? t('impactSummary', { pct: im.reductionPct, co2: formatNumber(im.co2KgPerWeek) })
     : t('impactSummaryNoCo2', { pct: im.reductionPct });
@@ -316,7 +381,10 @@ function renderResults(advice) {
 
   const plan = $('dayPlan');
   plan.replaceChildren();
-  advice.dayPlan.forEach((s) => plan.append(el('li', {}, [el('span', { cls: 'slot', text: t(s.slot) }), el('span', { text: s.text })])));
+  advice.dayPlan.forEach((s) => {
+    const [name, color] = SLOT_ICONS[s.slot] ?? ['sun', 'blue'];
+    plan.append(el('li', {}, [el('span', { cls: 'slot' }, [chipIcon(name, color), el('span', { text: t(s.slot) })]), el('span', { text: s.text })]));
+  });
 
   renderActions(advice);
   $('disclaimer').textContent = advice.disclaimer;
@@ -406,7 +474,7 @@ function init() {
   applyI18n();
   syncCommuteInputs();
 
-  document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
   $('planForm').addEventListener('submit', onSubmit);
   $('planForm').addEventListener('change', saveForm);
   $('commuteMode').addEventListener('change', syncCommuteInputs);

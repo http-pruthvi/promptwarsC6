@@ -83,3 +83,30 @@ export function shareText(advice, ui) {
 }
 
 export const formatNumber = (n) => (Number.isInteger(n) ? String(n) : (Math.round(n * 10) / 10).toFixed(1));
+
+const AQI_BOUNDS = [0, 50, 100, 200, 300, 400, 500];
+const r2 = (n) => Math.round(n * 100) / 100;
+
+/** Geometry for the semicircle AQI gauge: six coloured arcs and the needle angle in degrees. */
+export function gaugeGeometry(aqi, { cx = 120, cy = 120, r = 100, max = 500, inset = 2 } = {}) {
+  const clamp = (v) => Math.min(Math.max(Number.isFinite(v) ? v : 0, 0), max);
+  const pt = (v) => {
+    const theta = Math.PI * (1 - clamp(v) / max);
+    return [r2(cx + r * Math.cos(theta)), r2(cy - r * Math.sin(theta))];
+  };
+  const segments = AQI_BOUNDS.slice(0, -1).map((from, level) => {
+    const to = AQI_BOUNDS[level + 1];
+    const [x1, y1] = pt(level === 0 ? from : from + inset);
+    const [x2, y2] = pt(level === AQI_BOUNDS.length - 2 ? to : to - inset);
+    return { level, d: `M${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}` };
+  });
+  return { segments, needleAngle: r2(-90 + (clamp(aqi) / max) * 180), cx, cy, r };
+}
+
+/** Stroke-dash values for the "exposure reduced" donut. */
+export function donutGeometry(pct, r = 42) {
+  const circumference = 2 * Math.PI * r;
+  const p = Math.min(Math.max(Number.isFinite(pct) ? pct : 0, 0), 100);
+  const dash = (p / 100) * circumference;
+  return { r, circumference: r2(circumference), dash: r2(dash), gap: r2(circumference - dash), pct: p };
+}

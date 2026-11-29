@@ -6,7 +6,7 @@ import { parseAirQuality } from '../src/airquality.js';
 import { searchPlaces } from '../src/geo.js';
 import { getJson } from '../src/http.js';
 import { HttpError } from '../src/errors.js';
-import { barGeometry, buildAdviceRequest, shareText, formatNumber } from '../public/lib.js';
+import { barGeometry, buildAdviceRequest, shareText, formatNumber, gaugeGeometry, donutGeometry } from '../public/lib.js';
 import { UI, detectLang, fmt } from '../public/i18n.js';
 
 test('TtlCache expires entries and evicts the oldest past the cap', () => {
@@ -113,4 +113,25 @@ test('i18n helpers', () => {
   assert.equal(formatNumber(3), '3');
   assert.equal(formatNumber(3.14159), '3.1');
   for (const lang of ['hi', 'mr']) assert.deepEqual(Object.keys(UI[lang]).sort(), Object.keys(UI.en).sort());
+});
+
+test('gaugeGeometry draws six arcs and points the needle proportionally', () => {
+  assert.equal(gaugeGeometry(0).segments.length, 6);
+  assert.equal(gaugeGeometry(0).needleAngle, -90);
+  assert.equal(gaugeGeometry(250).needleAngle, 0);
+  assert.equal(gaugeGeometry(500).needleAngle, 90);
+  assert.equal(gaugeGeometry(9999).needleAngle, 90);
+  assert.equal(gaugeGeometry(NaN).needleAngle, -90);
+  assert.deepEqual(gaugeGeometry(100).segments.map((x) => x.level), [0, 1, 2, 3, 4, 5]);
+  assert.ok(gaugeGeometry(100).segments.every((x) => /^M[\d.-]+ [\d.-]+A100 100 0 0 1 [\d.-]+ [\d.-]+$/.test(x.d)));
+});
+
+test('donutGeometry converts a percentage into stroke dashes', () => {
+  const half = donutGeometry(50);
+  assert.equal(Math.round(half.dash * 2), Math.round(half.circumference));
+  assert.equal(donutGeometry(0).dash, 0);
+  assert.equal(donutGeometry(100).gap, 0);
+  assert.equal(donutGeometry(250).pct, 100);
+  assert.equal(donutGeometry(-4).pct, 0);
+  assert.equal(donutGeometry(undefined).pct, 0);
 });

@@ -31,12 +31,12 @@ shows `"ai": true`. The first request after idle can take ~30 s on the free tier
 5. (1:10) Forecast chart: the cleanest window, then the ranked actions with "−52% exposure" chips.
 6. (1:25) Switch to हिन्दी, then मराठी: the whole plan re-renders.
 7. (1:35) Ask "Is it safe to open windows today?" and show the grounded answer.
-8. (1:45) Turn off Wi-Fi or enter a manual PM2.5 to show graceful fallback. Show the green test run (`npm test`, 79 passing).
+8. (1:45) Turn off Wi-Fi or enter a manual PM2.5 to show graceful fallback. Show the green test run (`npm test`, 82 passing).
 
 ## 4. Describe the changes/updates made in the deployed version (max 1024)
 
 ```
-Deployed v1.0 is a zero-dependency Node service that serves the app and API from one origin. Changes for production: live PM2.5/PM10 and a 24-hour forecast from Open-Meteo with CPCB-based AQI; Gemini-written daily brief and Q&A with server-side API key; hallucination guard (numbers in AI text are verified against computed facts, else rule-based fallback); per-location caching; per-IP rate limits (stricter for AI); strict CSP and security headers; input validation; request timeouts; graceful shutdown; health check. UI is English, Hindi and Marathi, WCAG 2.1 AA audited (axe: 0 violations), dark mode, mobile-first, with manual PM2.5 entry if live data is unavailable. 79 automated tests (~99% line coverage) run in CI.
+Deployed v1.0 is a zero-dependency Node service that serves the app and API from one origin. Changes for production: live PM2.5/PM10 and a 24-hour forecast from Open-Meteo with CPCB-based AQI; Gemini-written daily brief and Q&A with server-side API key; hallucination guard (numbers in AI text are verified against computed facts, else rule-based fallback); per-location caching; per-IP rate limits (stricter for AI); strict CSP and security headers; input validation; request timeouts; graceful shutdown; health check. UI is English, Hindi and Marathi, WCAG 2.1 AA audited (axe: 0 violations), dark mode, mobile-first, with manual PM2.5 entry if live data is unavailable. 82 automated tests (~99% line coverage) run in CI.
 ```
 
 ## 5. Gen AI services utilized and where (max 1024)
@@ -59,7 +59,7 @@ What makes it different:
 - Gemini writes the brief, but all numbers come from tested code and are verified, so the AI can't make up statistics
 - Works even when live data or the AI is down
 
-Built with Open-Meteo + Google Gemini, zero dependencies, 79 tests, WCAG 2.1 AA audited.
+Built with Open-Meteo + Google Gemini, zero dependencies, 82 tests, WCAG 2.1 AA audited.
 
 Code: <GitHub link>
 Try it: <deployed link>

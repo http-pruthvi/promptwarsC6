@@ -5,7 +5,13 @@ Enter your city and a few facts about your household. Saans Saathi checks the li
 low-emission daily routine, indoor-air hacks and sustainable swaps, and shows the **measurable
 impact of each choice** on your exposure and your carbon footprint, in English, Hindi and Marathi.
 
-> Challenge 6: Urban Air Quality Assistant. Zero runtime dependencies, 79 tests, WCAG 2.1 AA audited.
+> Challenge 6: Urban Air Quality Assistant. Zero runtime dependencies, 82 tests, WCAG 2.1 AA audited.
+
+## Design
+
+A Google / Material You inspired interface built from plain HTML, CSS and inline SVG (no images, no external fonts, so the strict CSP still holds):
+an animated vector city scene whose haze thickens with the live AQI, a semicircle AQI gauge, an exposure-reduction donut, a line-icon set
+and coloured icon chips per action category. It supports light and dark themes, reduced motion, forced-colors and print.
 
 ## What it does
 
@@ -66,7 +72,7 @@ Requires Node 20.12+. There are **no npm dependencies** to install.
 ```bash
 cp .env.example .env        # optionally add GEMINI_API_KEY
 npm start                   # http://localhost:3000
-npm test                    # 79 tests, no network needed
+npm test                    # 82 tests, no network needed
 npm run test:coverage
 ```
 
@@ -93,7 +99,7 @@ Errors are always `{ "error": { "code", "message", "field?" } }` with a proper s
   Gemini key is sent in a header and only from the server.
 * **Efficiency**: zero-dependency server, 10-minute per-location cache for air data, one upstream air-quality call per plan (cached),
   small static assets and no build step.
-* **Testing**: 79 tests across the AQI maths, validation, rule engine, Gemini guardrails (with mocked API), the HTTP server
+* **Testing**: 82 tests across the AQI maths, validation, rule engine, Gemini guardrails (with mocked API), the HTTP server
   (with mocked upstreams), caching, rate limiting and the UI helpers. About 99% line coverage. CI runs on Node 20 and 22.
 * **Accessibility**: automated axe-core audit with 0 WCAG 2.1 AA violations in light and dark themes, English and Hindi, desktop and
   phone widths. Skip link, labelled controls, fieldsets, visible focus, 44 px targets, `aria-live` status, focus moved to results,
