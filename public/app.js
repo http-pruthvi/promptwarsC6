@@ -45,11 +45,10 @@ const ACTION_ICONS = {
   warm_without_burning: 'flame', stop_waste_burning: 'factory', wet_clean: 'drop', protect_children: 'heart',
   protect_elderly: 'heart', protect_respiratory: 'heart', protect_pregnancy: 'heart', community_share: 'people', myth_plants: 'leaf',
 };
-const CATEGORY_COLORS = { routine: 'blue', indoor: 'green', sustainable: 'yellow', community: 'blue', health: 'red' };
-const SLOT_ICONS = { morning: ['sunrise', 'yellow'], midday: ['sun', 'blue'], evening: ['moon', 'red'] };
+const SLOT_ICONS = { morning: 'sunrise', midday: 'sun', evening: 'moon' };
 
-function chipIcon(name, color) {
-  return el('span', { cls: `chip-ic ${color}` }, [icon(name)]);
+function chipIcon(name) {
+  return el('span', { cls: 'chip-ic' }, [icon(name)]);
 }
 
 function announce(message) {
@@ -302,7 +301,7 @@ function renderActions(advice) {
     if (a.impact.exposurePct) chips.push(el('span', { cls: 'chip', text: t('chipExposure', { n: a.impact.exposurePct }) }));
     if (a.impact.co2KgWeek) chips.push(el('span', { cls: 'chip co2', text: t('chipCo2', { n: formatNumber(a.impact.co2KgWeek) }) }));
     if (chips.length) body.append(el('div', { cls: 'chips' }, chips));
-    const ic = chipIcon(ACTION_ICONS[a.id] ?? 'check', CATEGORY_COLORS[a.category] ?? 'blue');
+    const ic = chipIcon(ACTION_ICONS[a.id] ?? 'check');
     list.append(el('li', { cls: `action p${a.priority}` }, [ic, body]));
   });
 }
@@ -382,8 +381,8 @@ function renderResults(advice) {
   const plan = $('dayPlan');
   plan.replaceChildren();
   advice.dayPlan.forEach((s) => {
-    const [name, color] = SLOT_ICONS[s.slot] ?? ['sun', 'blue'];
-    plan.append(el('li', {}, [el('span', { cls: 'slot' }, [chipIcon(name, color), el('span', { text: t(s.slot) })]), el('span', { text: s.text })]));
+    const name = SLOT_ICONS[s.slot] ?? 'sun';
+    plan.append(el('li', {}, [el('span', { cls: 'slot' }, [chipIcon(name), el('span', { text: t(s.slot) })]), el('span', { text: s.text })]));
   });
 
   renderActions(advice);

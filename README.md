@@ -9,9 +9,10 @@ impact of each choice** on your exposure and your carbon footprint, in English, 
 
 ## Design
 
-A Google / Material You inspired interface built from plain HTML, CSS and inline SVG (no images, no external fonts, so the strict CSP still holds):
-an animated vector city scene whose haze thickens with the live AQI, a semicircle AQI gauge, an exposure-reduction donut, a line-icon set
-and coloured icon chips per action category. It supports light and dark themes, reduced motion, forced-colors and print.
+A calm, editorial interface built from plain HTML, CSS and inline SVG (no images, no external fonts, so the strict CSP still holds):
+a warm paper palette with one deep-teal accent and a small gold highlight, an animated vector city scene whose haze thickens with the live AQI,
+a semicircle AQI gauge and an exposure-reduction donut. Colour is used for meaning: the six CPCB AQI colours appear only on the gauge,
+forecast chart and category pill; everything else is teal and neutral. Light and dark themes, reduced motion, forced-colors and print are supported.
 
 ## What it does
 

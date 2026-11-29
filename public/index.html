@@ -6,7 +6,7 @@
   <title>Saans Saathi: smog and air-quality assistant for families</title>
   <meta name="description" content="Saans Saathi turns live air-quality data and GenAI into a personal, low-emission daily plan for your family, with the impact of every choice explained.">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0b57d0">
+  <meta name="theme-color" content="#0f5c63">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -48,10 +48,8 @@
       <div class="brand">
         <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
           <circle cx="20" cy="20" r="19" class="mark-bg"/>
-          <path d="M8 15h15a4 4 0 1 0-4-4" class="m-blue"/>
-          <path d="M8 21h21a4.500 4.500 0 1 1-4.500 4.500" class="m-red"/>
-          <path d="M8 27h11" class="m-yellow"/>
-          <circle cx="29" cy="12" r="2.200" class="m-green"/>
+          <circle cx="20" cy="20" r="11" class="mark-ring"/>
+          <circle cx="28" cy="12" r="2.8" class="mark-dot"/>
         </svg>
         <p class="brand-name">Saans Saathi</p>
       </div>
@@ -70,9 +68,9 @@
         <h1 id="hero-title" data-i18n="tagline">Breathe smarter through smog season</h1>
         <p class="lead" data-i18n="heroSub">Tell us where you live and how your family lives. Get a daily plan for cleaner air at home and outside, and see exactly what each choice changes.</p>
         <ul class="pills" role="list">
-          <li class="pill blue"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-wind"/></svg><span data-i18n="chipLive">Live air data</span></li>
-          <li class="pill green"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-people"/></svg><span data-i18n="chipPlan">Personal plan</span></li>
-          <li class="pill yellow"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chart"/></svg><span data-i18n="chipImpact">Impact of every choice</span></li>
+          <li class="pill"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-wind"/></svg><span data-i18n="chipLive">Live air data</span></li>
+          <li class="pill"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-people"/></svg><span data-i18n="chipPlan">Personal plan</span></li>
+          <li class="pill"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chart"/></svg><span data-i18n="chipImpact">Impact of every choice</span></li>
         </ul>
         <a class="btn primary" href="#planForm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span data-i18n="heroCta">Check my air</span></a>
       </div>
@@ -139,7 +137,7 @@
 
     <form id="planForm" novalidate>
       <section class="card" aria-labelledby="h-where">
-        <h2 id="h-where"><span class="chip-ic blue"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pin"/></svg></span><span data-i18n="step1">1. Where are you?</span></h2>
+        <h2 id="h-where"><span class="chip-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pin"/></svg></span><span data-i18n="step1">1. Where are you?</span></h2>
 
         <div class="field">
           <label for="place" data-i18n="placeLabel">City or area</label>
@@ -170,7 +168,7 @@
       </section>
 
       <section class="card" aria-labelledby="h-home">
-        <h2 id="h-home"><span class="chip-ic green"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-home"/></svg></span><span data-i18n="step2">2. Tell us about your household</span></h2>
+        <h2 id="h-home"><span class="chip-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-home"/></svg></span><span data-i18n="step2">2. Tell us about your household</span></h2>
 
         <fieldset class="checks">
           <legend data-i18n="sensitiveLegend">Who needs extra care?</legend>
@@ -258,13 +256,13 @@
       </article>
 
       <article class="card brief" aria-labelledby="h-brief">
-        <h3 id="h-brief"><span class="chip-ic blue"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sparkle"/></svg></span><span data-i18n="briefTitle">Today's brief</span></h3>
+        <h3 id="h-brief"><span class="chip-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sparkle"/></svg></span><span data-i18n="briefTitle">Today's brief</span></h3>
         <p id="briefText" class="brief-text"></p>
         <p id="briefBadge" class="badge"></p>
       </article>
 
       <article class="card" aria-labelledby="h-impact">
-        <h3 id="h-impact"><span class="chip-ic green"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chart"/></svg></span><span data-i18n="impactTitle">What your choices change</span></h3>
+        <h3 id="h-impact"><span class="chip-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chart"/></svg></span><span data-i18n="impactTitle">What your choices change</span></h3>
         <div class="impact-grid">
           <div id="donut" class="donut"></div>
           <div class="meters">
@@ -282,7 +280,7 @@
       </article>
 
       <article id="forecastCard" class="card" aria-labelledby="h-forecast">
-        <h3 id="h-forecast"><span class="chip-ic yellow"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-wind"/></svg></span><span data-i18n="forecastTitle">PM2.5 over the next 24 hours</span></h3>
+        <h3 id="h-forecast"><span class="chip-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-wind"/></svg></span><span data-i18n="forecastTitle">PM2.5 over the next 24 hours</span></h3>
         <p id="windowText" class="window"></p>
         <div id="chart" class="chart"></div>
         <details class="table-box">
@@ -298,12 +296,12 @@
       </article>
 
       <article class="card" aria-labelledby="h-day">
-        <h3 id="h-day"><span class="chip-ic yellow"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></span><span data-i18n="dayPlanTitle">Your day, step by step</span></h3>
+        <h3 id="h-day"><span class="chip-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></span><span data-i18n="dayPlanTitle">Your day, step by step</span></h3>
         <ol id="dayPlan" class="day-plan"></ol>
       </article>
 
       <article class="card" aria-labelledby="h-actions">
-        <h3 id="h-actions"><span class="chip-ic red"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span><span data-i18n="actionsTitle">What to do, ranked by impact</span></h3>
+        <h3 id="h-actions"><span class="chip-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span><span data-i18n="actionsTitle">What to do, ranked by impact</span></h3>
         <p class="hint" data-i18n="chipNote">Each effect is estimated on its own; together they overlap.</p>
         <ol id="actionList" class="actions-list"></ol>
       </article>
@@ -316,7 +314,7 @@
     </section>
 
     <section class="card ask" aria-labelledby="h-ask">
-      <h2 id="h-ask"><span class="chip-ic green"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg></span><span data-i18n="askTitle">Ask a question</span></h2>
+      <h2 id="h-ask"><span class="chip-ic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"/></svg></span><span data-i18n="askTitle">Ask a question</span></h2>
       <form id="askForm" novalidate>
         <div class="field">
           <label for="question" data-i18n="askLabel">Your question about air quality</label>
